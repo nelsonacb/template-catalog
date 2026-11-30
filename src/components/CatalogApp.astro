@@ -1,0 +1,74 @@
+---
+import { getImage } from "astro:assets";
+import type { Product } from "../types/catalog";
+
+interface Props {
+  products: Product[];
+  categories: string[];
+  config: { whatsapp: string; currency: string; intro: string };
+}
+const { products, categories, config } = Astro.props;
+
+const THUMB = 160;
+const data = await Promise.all(
+  products.map(async (p) => {
+    const img = await getImage({ src: p.image, width: THUMB, height: THUMB, format: "webp", quality: 60 });
+    return {
+      id: p.id, name: p.name, description: p.description ?? "", price: p.price,
+      category: p.category, img: { src: img.src, w: THUMB, h: THUMB },
+    };
+  }),
+);
+const json = (value: unknown): string => JSON.stringify(value).replace(/</g, "\\u003c");
+const chip = "shrink-0 rounded-full border border-ink/25 px-4 py-1.5 text-sm font-medium aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white";
+const send = "block rounded-md bg-[#1f9d55] px-5 py-3 text-center font-semibold text-white";
+---
+<script type="application/json" id="catalog-config" set:html={json({ ...config, pageSize: 20 })} />
+<script type="application/json" id="catalog-products" set:html={json(data)} />
+
+<div class="mx-auto grid max-w-5xl gap-8 px-5 pb-28 lg:grid-cols-[1fr_20rem] lg:pb-10">
+  <section aria-label="Productos">
+    <div class="sticky top-0 z-10 -mx-5 bg-paper/95 px-5 pb-3 pt-3 backdrop-blur">
+      <label for="search" class="sr-only">Buscar producto</label>
+      <input id="search" type="search" placeholder="Buscar producto" class="w-full rounded-md border border-ink/25 bg-white px-4 py-3" />
+      <div class="mt-3 flex gap-2 overflow-x-auto">
+        <button type="button" data-filter="" aria-pressed="true" class={chip}>Todo</button>
+        {categories.map((c) => <button type="button" data-filter={c} aria-pressed="false" class={chip}>{c}</button>)}
+      </div>
+    </div>
+    <ul id="product-list" class="divide-y divide-ink/10"></ul>
+    <p id="product-empty" hidden class="py-10 text-center text-muted">No encontramos productos con esa búsqueda.</p>
+    <div id="product-sentinel" class="h-10" aria-hidden="true"></div>
+    <noscript><p class="py-10">Activa JavaScript para ver el catálogo.</p></noscript>
+  </section>
+
+  <aside class="hidden lg:block" aria-label="Tu pedido">
+    <div class="sticky top-4 rounded-lg border border-ink/15 bg-white p-5">
+      <h2 class="font-serif text-2xl font-bold">Tu pedido</h2>
+      <p id="panel-empty" class="mt-3 text-sm text-muted">Escribe la cantidad de cada producto y aquí verás tu pedido.</p>
+      <ul id="order-list" class="mt-3 max-h-[50vh] divide-y divide-ink/10 overflow-y-auto"></ul>
+      <p class="mt-3 flex justify-between border-t border-ink/15 pt-3 font-semibold"><span>Total</span><span id="order-total" class="tabular-nums"></span></p>
+      <a data-send href="#" class={`mt-4 ${send}`}>Enviar pedido por WhatsApp</a>
+    </div>
+  </aside>
+</div>
+
+<div id="bar" hidden class="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-ink/15 bg-paper p-3 lg:hidden">
+  <button id="sheet-open" type="button" class="min-w-0 flex-1 text-left">
+    <span class="block text-sm text-muted"><span id="bar-count">0</span> unidades · ver detalle</span>
+    <span id="bar-total" class="block font-semibold tabular-nums"></span>
+  </button>
+  <a data-send href="#" class={send}>Enviar pedido</a>
+</div>
+
+<dialog id="sheet" class="m-auto w-[min(92vw,28rem)] rounded-lg bg-paper p-5 text-ink backdrop:bg-ink/60 lg:hidden">
+  <h2 class="font-serif text-2xl font-bold">Tu pedido</h2>
+  <ul id="sheet-list" class="mt-3 max-h-[50vh] divide-y divide-ink/10 overflow-y-auto"></ul>
+  <p class="mt-3 flex justify-between border-t border-ink/15 pt-3 font-semibold"><span>Total</span><span id="sheet-total" class="tabular-nums"></span></p>
+  <a data-send href="#" class={`mt-4 ${send}`}>Enviar pedido por WhatsApp</a>
+  <button id="sheet-close" type="button" class="mt-2 w-full py-2 text-sm underline">Seguir comprando</button>
+</dialog>
+
+<script>
+  import "../scripts/catalog";
+</script>

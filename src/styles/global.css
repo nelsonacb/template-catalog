@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+/* Marca del cliente: cambia solo estos valores */
+@theme {
+  --color-ink: #10222e;
+  --color-paper: #f6f8f9;
+  --color-brand: #0b6e8a;
+  --color-accent: #e8a317;
+  --color-muted: #54646e;
+  --font-serif: Georgia, "Times New Roman", serif;
+}
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--color-paper); color: var(--color-ink); }
+:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
